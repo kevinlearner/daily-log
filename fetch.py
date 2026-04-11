@@ -6,10 +6,12 @@ HOT_SEARCH_URL = "https://weibo.com/ajax/side/hotSearch"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                   "AppleWebKit/537.36 (KHTML, like Gecko) "
-                  "Chrome/120.0.0.0 Safari/537.36"
+                  "Chrome/120.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "zh-CN,zh;q=0.9",
+    "Referer": "https://weibo.com/",
 }
 
-# 用北京时间,不然 GitHub 服务器是 UTC,日期会错
 BJ_TZ = timezone(timedelta(hours=8))
 
 def now_bj():
@@ -30,9 +32,17 @@ def load_seen(filepath):
 
 def fetch_hot_search():
     try:
-        r = requests.get(HOT_SEARCH_URL, headers=HEADERS, timeout=10)
+        r = requests.get(HOT_SEARCH_URL, headers=HEADERS, timeout=15)
+        print(f"HTTP 状态码: {r.status_code}")
+        print(f"响应长度: {len(r.text)} 字符")
+        print(f"响应前 500 字符: {r.text[:500]}")
         r.raise_for_status()
-        return r.json().get("data", {}).get("realtime", [])
+        data = r.json()
+        realtime = data.get("data", {}).get("realtime", [])
+        print(f"解析到 {len(realtime)} 条热搜")
+        if realtime:
+            print(f"第一条样例: {realtime[0]}")
+        return realtime
     except Exception as e:
         print(f"抓取失败: {e}")
         return []
