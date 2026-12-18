@@ -1,16 +1,19 @@
 name: Weibo Hot Search
 
 on:
-  schedule:
-    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: hotsearch
+  cancel-in-progress: false
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -29,5 +32,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add hotsearch_*.txt hotsearch_*.json
-          git diff --staged --quiet || git commit -m "update $(date -u +%Y-%m-%dT%H:%MZ)"
+          git diff --staged --quiet && exit 0
+          git commit -m "update $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase
           git push
